@@ -5,12 +5,14 @@ import org.slf4j.LoggerFactory;
 import ua.shpp.dto.ItemDto;
 import ua.shpp.dto.ItemTypeDto;
 import ua.shpp.dto.ShopDto;
+import ua.shpp.dto.ShopEntryDto;
 
 import javax.sql.DataSource;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.util.Arrays;
 import java.util.List;
 
 public class DbRepository {
@@ -70,10 +72,54 @@ public class DbRepository {
                 statement.setInt(2, item.typeId());
                 statement.addBatch();
             }
-            statement.executeBatch();
+            countInserted(statement.executeBatch());
         } catch (SQLException e) {
             throw new RuntimeException(e); //todo Q: чи правильно що тут обгортати в RuntimeException?
         }
+    }
+
+    public int batchInsertShopEntries(List<ShopEntryDto> shopEntries) {
+        try (
+                Connection connection = dataSource.getConnection();
+                PreparedStatement statement = connection.prepareStatement(
+                        "INSERT INTO ShopEntry (item_id, shop_id, item_count) VALUES (?, ?, ?) ON CONFLICT DO NOTHING")
+        ) {
+            for (ShopEntryDto entry : shopEntries) {
+                statement.setInt(1, entry.itemId());
+                statement.setInt(2, entry.shopId());
+                statement.setInt(3, entry.itemCount());
+                statement.addBatch();
+            }
+
+            return countInserted(statement.executeBatch());
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    /**
+     * Counts confirmed inserted rows (excludes conflicts and unknown row counts).
+     */
+    int countInserted(int[] results) {
+        long skipped = Arrays.stream(results)
+                .filter(result -> result == 0)
+                .count();
+        if (skipped > 0) {
+            log.warn("Batch insertion skipped {} entries due to conflicts", skipped);
+        }
+
+        long unknown = Arrays.stream(results)
+                .filter(result -> result == Statement.SUCCESS_NO_INFO)
+                .count();
+        if (unknown > 0) {
+            log.warn("Batch insertion returned SUCCESS_NO_INFO ({}) for {} entries; "
+                            + "the total includes only confirmed inserts and may be understated",
+                    Statement.SUCCESS_NO_INFO, unknown);
+        }
+
+        return (int) Arrays.stream(results)
+                .filter(result -> result == 1)
+                .count();
     }
 
     //todo shopntry

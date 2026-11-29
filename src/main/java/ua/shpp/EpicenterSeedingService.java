@@ -86,7 +86,7 @@ public class EpicenterSeedingService {
      * Producer (generation) -> queue -> consumer (insertion).
      */
     private void fillShopEntryTable(CatalogDimensions dimensions, DtoValidator validator) throws InterruptedException {
-        ProducerConsumerPipeline.execute(dimensions, validator, config);
+        ProducerConsumerPipeline.execute(dimensions, validator, config, dbRepository);
     }
 
     /**

@@ -1,6 +1,7 @@
 package ua.shpp.pipeline;
 
 import ua.shpp.config.AppConfig;
+import ua.shpp.db.DbRepository;
 import ua.shpp.dto.ShopEntryDto;
 import ua.shpp.generation.ShopEntryGenerator;
 import ua.shpp.utils.CatalogDimensions;
@@ -13,7 +14,9 @@ import java.util.concurrent.*;
 public class ProducerConsumerPipeline {
 
 
-    public static void execute(CatalogDimensions dimensions, DtoValidator validator, AppConfig config) {
+    private static final List<ShopEntryDto> POISON_PILL = new ArrayList<>();
+
+    public static void execute(CatalogDimensions dimensions, DtoValidator validator, AppConfig config, DbRepository dbRepository) {
         BlockingQueue<List<ShopEntryDto>> queue = new ArrayBlockingQueue(config.queueCapacity());
         ShopEntryGenerator generator = new ShopEntryGenerator(config.invalidRatePercent(), config.maxStockQuantity());
 
@@ -31,7 +34,8 @@ public class ProducerConsumerPipeline {
             }
 
             for (int i = 0; i < config.consumerThreadPoolSize(); i++) {
-                consumerFutures.add(consumerExecutor.submit(new ShopEntryConsumer(validator)));
+                consumerFutures.add(consumerExecutor.submit(
+                        new ShopEntryConsumer(validator, queue, POISON_PILL, dbRepository)));
             }
 
             //wait for producers to finish
