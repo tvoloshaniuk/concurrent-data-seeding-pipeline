@@ -15,6 +15,7 @@ import javax.sql.DataSource;
 import java.io.IOException;
 import java.io.InputStream;
 import java.sql.SQLException;
+import java.util.concurrent.ExecutionException;
 
 /**
  * Owns the whole seed-and-search flow: create schema, fill the four tables (Shop, ItemType,
@@ -37,7 +38,7 @@ public class EpicenterSeedingService {
         this.dbRepository = dbRepository;
     }
 
-    public void execute() throws InterruptedException, IOException, SQLException {
+    public void execute() throws InterruptedException, IOException, SQLException, ExecutionException {
         try (DtoValidator validator = new DtoValidator()) {
             if (config.recreateSchema()) {
                 log.info("recreate.schema=true. Attempt to seed (with previous drop of all tables)...");
@@ -62,7 +63,7 @@ public class EpicenterSeedingService {
     }
 
     //fill tables
-    private void seed(DtoValidator validator) throws InterruptedException, IOException, SQLException {
+    private void seed(DtoValidator validator) throws InterruptedException, IOException, SQLException, ExecutionException {
         dbRepository.runDdl(ResourceLoader.readText("schema.sql"));
         CatalogDimensions dimensions = fillFoundationTables(validator);
         fillShopEntryTable(dimensions, validator);
@@ -85,7 +86,8 @@ public class EpicenterSeedingService {
      * Fills the final, largest table (ShopEntry, 3M+ rows) via the parallel pipeline.
      * Producer (generation) -> queue -> consumer (insertion).
      */
-    private void fillShopEntryTable(CatalogDimensions dimensions, DtoValidator validator) throws InterruptedException {
+    private void fillShopEntryTable(CatalogDimensions dimensions, DtoValidator validator)
+            throws InterruptedException, ExecutionException {
         ProducerConsumerPipeline.execute(dimensions, validator, config, dbRepository);
     }
 
