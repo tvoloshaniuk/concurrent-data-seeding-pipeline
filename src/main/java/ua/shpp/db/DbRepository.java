@@ -122,6 +122,26 @@ public class DbRepository {
                 .count();
     }
 
+    public String findShopWithMaxItems(String s) {
+
+        //todo ...
+        return null;
+    }
+
+    public boolean isItemTypeSearchable(String itemType) throws SQLException {
+        try (
+                Connection connection = dataSource.getConnection();
+                PreparedStatement statement = connection.prepareStatement("SELECT EXISTS(SELECT 1 FROM ItemType WHERE name = ?)")
+        ) {
+            // for (ItemTypeDto itemType : itemTypes) {
+            //     statement.setString(1, itemType.name());
+            //     statement.addBatch();
+            // }
+            // statement.executeBatch();
+        }
+        return false;
+    }
+
     //todo shopntry
 
     // todo Q: чи правильно що в main batchInsertShops та batchInsertItemTypes це окремі методи якщо наповнення в них однакове і можна декомпозувати в один?

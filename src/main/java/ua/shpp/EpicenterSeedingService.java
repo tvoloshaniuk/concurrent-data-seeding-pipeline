@@ -46,7 +46,7 @@ public class EpicenterSeedingService {
                 seed(validator);
                 log.info("Seed completed");
             }
-            verifyItemTypeIsSearchable(); //todo Q: do I need a test for this?
+            verifyItemTypeIsSearchable();
             if (config.recreateIndexes()) {
                 log.info("recreate.indexes=true. Attempt to drop indexes...");
                 dbRepository.runDdl(ResourceLoader.readText("drop_post_load_indexes.sql"));
@@ -99,7 +99,15 @@ public class EpicenterSeedingService {
     }
 
     private void findAndLogTopShop() {
-        //todo
+        long startTime = System.currentTimeMillis();
+        String topShopAddress = dbRepository.findShopWithMaxItems(config.itemType());
+        if (topShopAddress == null) {
+            throw new IllegalStateException("No shop found for item type: " + config.itemType());
+        }
+        long elapsedTime = System.currentTimeMillis() - startTime;
+        log.info("Тоp Shop: {} (found in {} ms) for item type - {}",
+                topShopAddress, elapsedTime, config.itemType());
+
     }
 
     private static DataSource initDatasource(AppConfig config) {
